@@ -152,8 +152,7 @@ class Dialogos(commands.Cog):
 
         self._remover_atalhos()
         self.bot.catalogo = novo
-        self.bot.embeds.temas = novo.temas
-        self.bot.embeds.itens = novo.itens
+        self.bot.embeds.atualizar(novo)
         self._registrar_atalhos()
         await ctx.send(embed=self.bot.embeds.sucesso(
             "Dados recarregados",
