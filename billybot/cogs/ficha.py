@@ -25,6 +25,7 @@ from billybot.services.personagens import (
     interpretar_saude,
 )
 from billybot.ui.embeds import barra
+from billybot.ui.sheet import SheetView
 
 
 class Ficha(commands.Cog):
@@ -38,6 +39,19 @@ class Ficha(commands.Cog):
             "Sem personagem",
             f"**{jogador.display_name}** ainda não tem personagem. "
             "Use `!personagem @jogador <nome>`.",
+        )
+
+    async def _paginas(self, jogador, dados, marcas=None):
+        """Junta tudo o que o bot sabe do jogador nas páginas do /sheet."""
+        bot = self.bot
+        return bot.embeds.paginas_da_ficha(
+            dados,
+            await bot.personagens.inventario(jogador.id),
+            await bot.fichas.obter(jogador.id),
+            await bot.estados.obter(jogador.id),
+            await bot.memoria.resumo(jogador.id),
+            jogador,
+            marcas,
         )
 
     # ------------------------------------------------------------------
@@ -55,9 +69,9 @@ class Ficha(commands.Cog):
                 ephemeral=True,  # só o próprio jogador vê
             )
             return
-        inventario = await bot.personagens.inventario(interaction.user.id)
+        paginas = await self._paginas(interaction.user, dados)
         await interaction.response.send_message(
-            embed=bot.embeds.ficha(dados, inventario, interaction.user), ephemeral=True
+            embed=paginas["Resumo"], view=SheetView(interaction.user.id, paginas), ephemeral=True
         )
 
     # ------------------------------------------------------------------
@@ -69,6 +83,7 @@ class Ficha(commands.Cog):
             await ctx.send(embed=self.bot.embeds.erro("Nome muito grande", "Use até 60 caracteres."))
             return
         dados = await self.bot.personagens.criar(jogador.id, nome)
+        await self.bot.estados.garantir(jogador.id, self.bot.catalogo.estados)  # humor e emoções iniciais
         await ctx.send(embed=self.bot.embeds.sucesso(
             "Personagem salvo", f"**{dados['personagem']}** é o personagem de {jogador.display_name}."
         ))
@@ -80,9 +95,9 @@ class Ficha(commands.Cog):
         if dados is None:
             await ctx.send(embed=self._sem_personagem(jogador))
             return
-        inventario = await bot.personagens.inventario(jogador.id)
         marcas = await bot.memoria.marcas(jogador.id)
-        await ctx.send(embed=bot.embeds.ficha(dados, inventario, jogador, marcas=marcas))
+        paginas = await self._paginas(jogador, dados, marcas)
+        await ctx.send(embed=paginas["Resumo"], view=SheetView(ctx.author.id, paginas))
 
     @commands.command(name="saude", help="Muda a saúde. Uso: !saude @jogador +10 | -5 | =80")
     async def saude(self, ctx, jogador: discord.Member, valor: str):
