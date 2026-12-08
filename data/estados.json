@@ -1,0 +1,27 @@
+{
+  "$schema": "./schema/estados.schema.json",
+  "medo": {
+    "nome": "Medo",
+    "emoji": "😨",
+    "minimo": 0,
+    "maximo": 100,
+    "inicial": 0,
+    "descricao": "Sobe diante de perigos e ameaças."
+  },
+  "confianca": {
+    "nome": "Confiança",
+    "emoji": "🤝",
+    "minimo": 0,
+    "maximo": 100,
+    "inicial": 50,
+    "descricao": "Quanto o personagem confia nas pessoas e em si mesmo."
+  },
+  "contaminacao_fungica": {
+    "nome": "Contaminação fúngica",
+    "emoji": "🍄",
+    "minimo": 0,
+    "maximo": 100,
+    "inicial": 0,
+    "descricao": "Exposição aos fungos da pandemia."
+  }
+}
