@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Estados de humor e emoções do BillyBot",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": {
+    "type": "object",
+    "required": [
+      "nome",
+      "minimo",
+      "maximo",
+      "inicial"
+    ],
+    "properties": {
+      "nome": {
+        "type": "string"
+      },
+      "emoji": {
+        "type": "string"
+      },
+      "descricao": {
+        "type": "string"
+      },
+      "minimo": {
+        "type": "integer"
+      },
+      "maximo": {
+        "type": "integer"
+      },
+      "inicial": {
+        "type": "integer"
+      }
+    }
+  }
+}
