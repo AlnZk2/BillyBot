@@ -10,6 +10,9 @@ from discord.ext import commands
 from billybot.core.carregador import Catalogo
 from billybot.config import Settings
 from billybot.services.banco import Banco
+from billybot.services.criacao import ServicoCriacao
+from billybot.services.estados import Estados
+from billybot.services.fichas import Fichas
 from billybot.services.memoria import Memoria
 from billybot.services.personagens import Personagens
 from billybot.services.tts import Locutor
@@ -23,6 +26,7 @@ class BillyBot(commands.Bot):
     # crie o arquivo e acrescente o caminho aqui.
     EXTENSOES = (
         "billybot.cogs.dialogos",
+        "billybot.cogs.criacao",
         "billybot.cogs.ficha",
         "billybot.cogs.memoria",
         "billybot.cogs.voz",
@@ -33,14 +37,18 @@ class BillyBot(commands.Bot):
     def __init__(self, settings: Settings, catalogo: Catalogo):
         intents = discord.Intents.default()
         intents.message_content = True  # necessário para ler comandos com "!"
+        intents.members = True          # necessário para dar o cargo ESPECTADOR a quem entra (intent privilegiada)
         super().__init__(command_prefix="!", intents=intents)
 
         self.settings = settings
         self.catalogo = catalogo
-        self.embeds = FabricaEmbeds(catalogo.temas, catalogo.itens)
+        self.embeds = FabricaEmbeds(catalogo.temas, catalogo.itens, catalogo.template, catalogo.estados)
         self.banco = Banco(settings.caminho_db)
         self.personagens = Personagens(self.banco)
         self.memoria = Memoria(self.banco)
+        self.fichas = Fichas(self.banco)
+        self.estados = Estados(self.banco)
+        self.criacao = ServicoCriacao(self)
         self.locutor = Locutor(self, settings.voz_canal_id, settings.ffmpeg_path)
         self.add_check(self._somente_canal_de_comandos)
 
