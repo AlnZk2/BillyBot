@@ -38,6 +38,7 @@ class Contexto:
 
     marcas: set = field(default_factory=set)   # escolhas marcantes já feitas
     itens: dict = field(default_factory=dict)  # id do item -> quantidade no inventário
+    estado: dict = field(default_factory=dict) # humor e emoções (medo, confianca...). A 2.2.0 vai usar nas condições
 
 
 def como_lista(valor):
