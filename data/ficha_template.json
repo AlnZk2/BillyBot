@@ -1,0 +1,234 @@
+{
+  "$schema": "./schema/ficha_template.schema.json",
+  "painel": {
+    "titulo": "CRIAÇÃO DA FICHA DO PERSONAGEM",
+    "texto": "Aqui começará sua jornada, crie a sua ficha para dar vida a seu personagem\n\n**Regras:**\n• Deverá ser humano\n• Idade mínima é 18 e máxima 50 (entenderão depois)\n• Não dificulte o Mestre\n\n**Sobre o trabalho:** Cada trabalho escolhido pelo jogador, afetará (positivamente ou negativamente) nas habilidades do jogador, ou seja, se o jogador aplicou tal nível de habilidade em uma delas, poderá receber +1 ponto ou -1 ponto. Além disso, dependendo de seu trabalho, será atribuído no seu histórico, consequências, ou seja, se o jogador teve algum trauma, afetará no personagem ao longo da trama. No entanto, terá a liberdade de escolher qualquer área de atuação!\n\n**Sobre a história do personagem:** O jogador irá criar uma \"lore\" ao personagem, nela, deverá descrever a origem, a trajetória e como chegou no subsolo.\n\nAo clicar no botão abaixo, você preencherá **3 passos**: dados, visual e habilidades (21 pontos).",
+    "botao": "Crie seu personagem"
+  },
+  "regras": {
+    "idade_min": 18,
+    "idade_max": 50,
+    "nome_palavras_min": 2,
+    "nome_palavras_max": 4,
+    "termos_proibidos": {
+      "armas": [
+        "arma",
+        "armas",
+        "pistola",
+        "revolver",
+        "espingarda",
+        "escopeta",
+        "rifle",
+        "fuzil",
+        "metralhadora",
+        "faca",
+        "facao",
+        "espada",
+        "machado",
+        "bazuca",
+        "granada"
+      ],
+      "máscara de gás": [
+        "mascara de gas",
+        "mascaras de gas",
+        "mascara antigas",
+        "mascara contra gas"
+      ]
+    },
+    "cores_proibidas": [
+      "marrom",
+      "preto",
+      "branco",
+      "laranja"
+    ]
+  },
+  "etapas": {
+    "dados": {
+      "titulo": "Dados do personagem",
+      "texto": "Preencha os dados do personagem. Lembre: ele deve ser **humano**, com idade entre **18 e 50** anos.",
+      "campos": [
+        {
+          "id": "nome",
+          "rotulo": "Nome do personagem (Nome e Sobrenome)",
+          "tipo": "curto",
+          "obrigatorio": true,
+          "max": 32,
+          "grupo": 1,
+          "min": 3,
+          "regra": "nome",
+          "placeholder": "Exemplo: Stefano Sero"
+        },
+        {
+          "id": "idade",
+          "rotulo": "Idade",
+          "tipo": "curto",
+          "obrigatorio": true,
+          "max": 2,
+          "grupo": 1,
+          "regra": "idade",
+          "placeholder": "De 18 a 50"
+        },
+        {
+          "id": "trabalho",
+          "rotulo": "Trabalho",
+          "tipo": "curto",
+          "obrigatorio": true,
+          "max": 60,
+          "grupo": 1,
+          "min": 2,
+          "placeholder": "Qualquer área de atuação"
+        },
+        {
+          "id": "historia",
+          "rotulo": "História do personagem",
+          "tipo": "longo",
+          "obrigatorio": true,
+          "max": 1200,
+          "grupo": 1,
+          "min": 20,
+          "placeholder": "Origem, trajetória e como chegou no subsolo"
+        },
+        {
+          "id": "experiencias",
+          "rotulo": "Experiências",
+          "tipo": "longo",
+          "obrigatorio": true,
+          "max": 800,
+          "grupo": 1,
+          "min": 10
+        },
+        {
+          "id": "vicios",
+          "rotulo": "Vícios (Opcional)",
+          "tipo": "longo",
+          "obrigatorio": false,
+          "max": 250,
+          "grupo": 2
+        }
+      ]
+    },
+    "visual": {
+      "titulo": "Visual do personagem",
+      "texto": "Nessa parte, como terá a criação do seu token, preciso que me descreva como ele é.\nPoderá ser termos técnicos (que ajuda bastante) ou descrevendo em suas palavras (que também me ajudará no desenvolvimento).\n**Não valerá:** armas e máscaras de gás.\nCaso queira, atribua referências que deseja (Ordem Paranormal, jogos, filmes, animes, etc).\nApenas seja criativo.",
+      "campos": [
+        {
+          "id": "cabelo",
+          "rotulo": "Cabelo do personagem",
+          "tipo": "longo",
+          "obrigatorio": true,
+          "max": 250,
+          "grupo": 1,
+          "min": 3,
+          "regra": "sem_armas"
+        },
+        {
+          "id": "caracteristicas_faciais",
+          "rotulo": "Características faciais",
+          "tipo": "longo",
+          "obrigatorio": true,
+          "max": 250,
+          "grupo": 1,
+          "min": 3,
+          "regra": "sem_armas"
+        },
+        {
+          "id": "caracteristicas_corporais",
+          "rotulo": "Características corporais",
+          "tipo": "longo",
+          "obrigatorio": true,
+          "max": 250,
+          "grupo": 1,
+          "min": 3,
+          "regra": "sem_armas"
+        },
+        {
+          "id": "vestimenta",
+          "rotulo": "Vestimenta",
+          "tipo": "longo",
+          "obrigatorio": true,
+          "max": 250,
+          "grupo": 1,
+          "min": 3,
+          "regra": "sem_armas"
+        },
+        {
+          "id": "acessorios",
+          "rotulo": "Acessórios (Opcional)",
+          "tipo": "longo",
+          "obrigatorio": false,
+          "max": 250,
+          "grupo": 1,
+          "regra": "sem_armas"
+        },
+        {
+          "id": "tatuagens",
+          "rotulo": "Tatuagens (Opcional)",
+          "tipo": "longo",
+          "obrigatorio": false,
+          "max": 250,
+          "grupo": 2,
+          "regra": "sem_armas"
+        },
+        {
+          "id": "referencias",
+          "rotulo": "Referências do personagem (Opcional)",
+          "tipo": "longo",
+          "obrigatorio": false,
+          "max": 250,
+          "grupo": 2
+        }
+      ]
+    },
+    "habilidades": {
+      "titulo": "Ficha de habilidades",
+      "texto": "Distribua **exatamente 21 pontos** entre as 7 habilidades, de 1 a 10 em cada uma. Escolha a habilidade no primeiro menu e os pontos no segundo. Todos os pontos precisam ser usados: o envio só libera com a soma exata.",
+      "pontos_totais": 21,
+      "minimo": 1,
+      "maximo": 10,
+      "lista": [
+        {
+          "id": "forca",
+          "nome": "Força",
+          "emoji": "💪",
+          "descricao": "Dano corpo a corpo, carga na mochila e desarmar inimigos."
+        },
+        {
+          "id": "percepcao",
+          "nome": "Percepção",
+          "emoji": "👁️",
+          "descricao": "Visão, reflexo e precisão com armas; revela pontos fracos."
+        },
+        {
+          "id": "resistencia",
+          "nome": "Resistência",
+          "emoji": "🛡️",
+          "descricao": "Absorve dano físico, protege os membros e resiste a venenos."
+        },
+        {
+          "id": "carisma",
+          "nome": "Carisma",
+          "emoji": "🗣️",
+          "descricao": "Preços melhores, negociação e acalmar animais, robôs e humanos."
+        },
+        {
+          "id": "inteligencia",
+          "nome": "Inteligência",
+          "emoji": "🧠",
+          "descricao": "Stimpaks curam mais, abre fechaduras e hackeia computadores."
+        },
+        {
+          "id": "agilidade",
+          "nome": "Agilidade",
+          "emoji": "🏃",
+          "descricao": "Furtividade, pontos de ação e quedas sem dano."
+        },
+        {
+          "id": "sorte",
+          "nome": "Sorte",
+          "emoji": "🍀",
+          "descricao": "Mais munição e itens raros, ricochetes e críticos."
+        }
+      ]
+    }
+  }
+}
