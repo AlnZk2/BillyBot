@@ -1023,7 +1023,7 @@ durante as conversas. O item 6 vai ler as tabelas `execucoes`, `visitas` e `esco
 A ideia de bots de NPC separados continua anotada para depois.
 
 ## Histórico de alterações
-### [2.1.1] – 2026-11-24
+### [2.1.1] – 2026-12-07
 
 - Criação de personagem pelo Discord. O mestre libera o painel com `!liberar_criacao` (caixa de texto e botão "Crie seu personagem")
   e o jogador preenche um passo a passo privado em 3 etapas: dados, visual e habilidades.
