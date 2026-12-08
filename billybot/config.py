@@ -33,6 +33,9 @@ class Settings:
     tempo_limite: int = 300  # segundos sem clicar até a conversa encerrar sozinha
     guild_id: int = 0        # servidor para sincronizar os comandos / na hora (0 = global)
     caminho_db: Path = RAIZ / "db" / "billybot.sqlite"  # banco de dados SQLite
+    canal_criacao_id: int = 0   # canal onde o mestre libera o painel "Crie seu personagem"
+    canal_fichas_id: int = 0    # canal privado do mestre que recebe as fichas prontas
+    cargo_espectador: str = "ESPECTADOR"  # cargo de quem acabou de entrar no servidor
 
     @property
     def pasta_dados(self) -> Path:
@@ -57,4 +60,7 @@ class Settings:
             caminho_env=encontrado,
             guild_id=_inteiro("GUILD_ID"),
             caminho_db=Path(os.getenv("DB_PATH") or RAIZ / "db" / "billybot.sqlite"),
+            canal_criacao_id=_inteiro("CANAL_CRIACAO_ID"),
+            canal_fichas_id=_inteiro("CANAL_FICHAS_ID"),
+            cargo_espectador=(os.getenv("CARGO_ESPECTADOR") or "ESPECTADOR").strip(),
         )
