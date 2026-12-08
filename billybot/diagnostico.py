@@ -26,6 +26,14 @@ def resumo_de_inicializacao(settings, catalogo):
             "Aviso: o banco está dentro do OneDrive, que pode travar o arquivo. "
             "Se aparecer 'database is locked', defina DB_PATH no .env para uma pasta fora do OneDrive."
         )
+    linhas.append(
+        "Criação de personagem: "
+        + ("painel em #{}".format(settings.canal_criacao_id) if settings.canal_criacao_id else "CANAL_CRIACAO_ID não definido")
+        + " | "
+        + ("fichas em #{}".format(settings.canal_fichas_id) if settings.canal_fichas_id else "CANAL_FICHAS_ID não definido")
+        + f" | cargo de entrada: {settings.cargo_espectador}"
+    )
+    linhas.append(f"Estados de humor: {', '.join(catalogo.estados) or 'nenhum'}")
     if not settings.guild_id:
         linhas.append(
             "Comandos slash (/sheet): defina GUILD_ID no .env para sincronizar ao ligar, "
