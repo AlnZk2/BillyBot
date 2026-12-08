@@ -20,6 +20,11 @@
     "icone": "🌿",
     "cor": "#3FA34D"
   },
+  "aviso": {
+    "nome": "Ferido",
+    "icone": "🩸",
+    "cor": "#E9A23B"
+  },
   "info": {
     "nome": "",
     "icone": "ℹ️",
