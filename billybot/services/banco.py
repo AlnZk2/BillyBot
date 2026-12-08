@@ -73,6 +73,46 @@ MIGRACOES = [
     CREATE INDEX idx_visitas_execucao ON visitas (execucao_id);
     CREATE INDEX idx_escolhas_execucao ON escolhas (execucao_id);
     """,
+    # ---- versão 3: criação de personagem, humor/emoções e configurações (2.1.1) ----
+    """
+    CREATE TABLE fichas (
+        discord_id INTEGER PRIMARY KEY,
+        nome       TEXT NOT NULL,
+        idade      INTEGER NOT NULL CHECK (idade > 0),
+        trabalho   TEXT NOT NULL,
+        historia   TEXT NOT NULL,
+        experiencias TEXT NOT NULL,
+        vicios     TEXT,
+        cabelo     TEXT NOT NULL,
+        caracteristicas_faciais   TEXT NOT NULL,
+        caracteristicas_corporais TEXT NOT NULL,
+        vestimenta TEXT NOT NULL,
+        acessorios TEXT,
+        tatuagens  TEXT,
+        referencias TEXT,
+        forca        INTEGER NOT NULL CHECK (forca BETWEEN 0 AND 25),
+        percepcao    INTEGER NOT NULL CHECK (percepcao BETWEEN 0 AND 25),
+        resistencia  INTEGER NOT NULL CHECK (resistencia BETWEEN 0 AND 25),
+        carisma      INTEGER NOT NULL CHECK (carisma BETWEEN 0 AND 25),
+        inteligencia INTEGER NOT NULL CHECK (inteligencia BETWEEN 0 AND 25),
+        agilidade    INTEGER NOT NULL CHECK (agilidade BETWEEN 0 AND 25),
+        sorte        INTEGER NOT NULL CHECK (sorte BETWEEN 0 AND 25),
+        cargo_id    INTEGER,
+        mensagem_id INTEGER,
+        criada_em   TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE UNIQUE INDEX idx_fichas_nome ON fichas (nome COLLATE NOCASE);
+    CREATE TABLE estados (
+        discord_id INTEGER NOT NULL,
+        variavel   TEXT NOT NULL,
+        valor      INTEGER NOT NULL,
+        PRIMARY KEY (discord_id, variavel)
+    );
+    CREATE TABLE config (
+        chave TEXT PRIMARY KEY,
+        valor TEXT NOT NULL
+    );
+    """,
 ]
 
 
@@ -108,6 +148,21 @@ class Banco:
         """SELECT que devolve um dicionário (ou None)."""
         linhas = await self.consultar(sql, parametros)
         return linhas[0] if linhas else None
+
+    # ---- configurações simples (ex.: onde está o painel de criação) ----
+    async def config_obter(self, chave: str):
+        linha = await self.consultar_um("SELECT valor FROM config WHERE chave = ?", (chave,))
+        return linha["valor"] if linha else None
+
+    async def config_definir(self, chave: str, valor: str):
+        await self.executar(lambda c: c.execute(
+            "INSERT INTO config (chave, valor) VALUES (?, ?) "
+            "ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor",
+            (chave, valor),
+        ))
+
+    async def config_apagar(self, chave: str):
+        await self.executar(lambda c: c.execute("DELETE FROM config WHERE chave = ?", (chave,)))
 
     async def iniciar(self) -> int:
         """Cria a pasta e as tabelas (ou atualiza). Retorna a versão do banco."""
