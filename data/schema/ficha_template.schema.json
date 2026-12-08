@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Template da criação de personagem do BillyBot",
+  "type": "object",
+  "required": [
+    "painel",
+    "regras",
+    "etapas"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "painel": {
+      "type": "object",
+      "required": [
+        "titulo",
+        "texto",
+        "botao"
+      ],
+      "properties": {
+        "titulo": {
+          "type": "string"
+        },
+        "texto": {
+          "type": "string"
+        },
+        "botao": {
+          "type": "string",
+          "maxLength": 80
+        }
+      }
+    },
+    "regras": {
+      "type": "object",
+      "required": [
+        "idade_min",
+        "idade_max",
+        "nome_palavras_min",
+        "nome_palavras_max",
+        "termos_proibidos",
+        "cores_proibidas"
+      ],
+      "properties": {
+        "idade_min": {
+          "type": "integer"
+        },
+        "idade_max": {
+          "type": "integer"
+        },
+        "nome_palavras_min": {
+          "type": "integer"
+        },
+        "nome_palavras_max": {
+          "type": "integer"
+        },
+        "termos_proibidos": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "cores_proibidas": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "marrom",
+              "preto",
+              "branco",
+              "laranja",
+              "cinza"
+            ]
+          }
+        }
+      }
+    },
+    "etapas": {
+      "type": "object",
+      "required": [
+        "dados",
+        "visual",
+        "habilidades"
+      ],
+      "properties": {
+        "dados": {
+          "$ref": "#/$defs/etapa_de_campos"
+        },
+        "visual": {
+          "$ref": "#/$defs/etapa_de_campos"
+        },
+        "habilidades": {
+          "type": "object",
+          "required": [
+            "titulo",
+            "texto",
+            "pontos_totais",
+            "minimo",
+            "maximo",
+            "lista"
+          ],
+          "properties": {
+            "pontos_totais": {
+              "type": "integer"
+            },
+            "minimo": {
+              "type": "integer"
+            },
+            "maximo": {
+              "type": "integer",
+              "maximum": 25
+            },
+            "lista": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "nome",
+                  "descricao"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string"
+                  },
+                  "emoji": {
+                    "type": "string"
+                  },
+                  "descricao": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "etapa_de_campos": {
+      "type": "object",
+      "required": [
+        "titulo",
+        "texto",
+        "campos"
+      ],
+      "properties": {
+        "titulo": {
+          "type": "string"
+        },
+        "texto": {
+          "type": "string"
+        },
+        "campos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "rotulo",
+              "tipo",
+              "max"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "rotulo": {
+                "type": "string",
+                "maxLength": 45
+              },
+              "tipo": {
+                "enum": [
+                  "curto",
+                  "longo"
+                ]
+              },
+              "obrigatorio": {
+                "type": "boolean"
+              },
+              "min": {
+                "type": "integer"
+              },
+              "max": {
+                "type": "integer",
+                "maximum": 4000
+              },
+              "grupo": {
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              "regra": {
+                "enum": [
+                  "nome",
+                  "idade",
+                  "sem_armas"
+                ]
+              },
+              "placeholder": {
+                "type": "string",
+                "maxLength": 100
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
