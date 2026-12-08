@@ -33,6 +33,14 @@ def main() -> None:
     bot = BillyBot(settings, catalogo)
     try:
         bot.run(settings.token, log_handler=None)
+    except discord.PrivilegedIntentsRequired:
+        raise SystemExit(
+            "O Discord recusou as permissões privilegiadas do bot.\n"
+            "No Developer Portal, abra a aplicação > Bot > Privileged Gateway Intents e ative:\n"
+            "  - SERVER MEMBERS INTENT (para dar o cargo ESPECTADOR a quem entra)\n"
+            "  - MESSAGE CONTENT INTENT (para ler os comandos com !)\n"
+            "Salve e rode de novo."
+        )
     except discord.LoginFailure:
         print("Token recusado pelo Discord (401).")
         print(f"  .env usado: {settings.caminho_env or 'NENHUM ENCONTRADO'}")
