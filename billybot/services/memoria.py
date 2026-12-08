@@ -22,9 +22,13 @@ class Memoria:
         itens = await self.banco.consultar(
             "SELECT item, quantidade FROM inventario WHERE discord_id = ?", (discord_id,)
         )
+        estados = await self.banco.consultar(
+            "SELECT variavel, valor FROM estados WHERE discord_id = ?", (discord_id,)
+        )
         return Contexto(
             marcas={linha["marca"] for linha in marcas},
             itens={linha["item"]: linha["quantidade"] for linha in itens},
+            estado={linha["variavel"]: linha["valor"] for linha in estados},
         )
 
     async def iniciar_execucao(self, discord_id: int, conversa: str) -> int:
