@@ -1,0 +1,81 @@
+{
+  "$schema": "./schema/itens.schema.json",
+  "sucata_metal": {
+    "nome": "Sucata de metal",
+    "categoria": "sucata",
+    "emoji": "🔩",
+    "descricao": "Chapas e parafusos enferrujados."
+  },
+  "fio_de_cobre": {
+    "nome": "Fio de cobre",
+    "categoria": "sucata",
+    "emoji": "🧵",
+    "descricao": "Serve para consertos improvisados."
+  },
+  "circuito_queimado": {
+    "nome": "Circuito queimado",
+    "categoria": "sucata",
+    "emoji": "💾",
+    "descricao": "Ainda tem peças aproveitáveis."
+  },
+  "tecido_rasgado": {
+    "nome": "Tecido rasgado",
+    "categoria": "sucata",
+    "emoji": "🧶",
+    "descricao": "Dá para virar curativo ou pano de filtro."
+  },
+  "agua_suja": {
+    "nome": "Água suja",
+    "categoria": "consumivel",
+    "emoji": "💧",
+    "descricao": "Precisa ser filtrada antes de beber."
+  },
+  "stimpak": {
+    "nome": "Stimpak",
+    "categoria": "consumivel",
+    "emoji": "💉",
+    "descricao": "Cura ferimentos rapidamente."
+  },
+  "radaway": {
+    "nome": "RadAway",
+    "categoria": "consumivel",
+    "emoji": "🧪",
+    "descricao": "Remove parte da radiação do corpo."
+  },
+  "mochila": {
+    "nome": "Mochila desgastada",
+    "categoria": "equipamento",
+    "emoji": "🎒",
+    "descricao": "Velha, mas ainda carrega bastante."
+  },
+  "chave_escritorio": {
+    "nome": "Chave do escritório de Deuzébio",
+    "categoria": "chave",
+    "emoji": "🗝️",
+    "descricao": "Abre o escritório no fim do corredor leste."
+  },
+  "chave_desgastada": {
+    "nome": "Chave pequena e desgastada",
+    "categoria": "chave",
+    "emoji": "🔑",
+    "descricao": "Sem etiqueta. Ninguém sabe a que porta pertence."
+  },
+  "convite_subsolo57": {
+    "nome": "Convite do Subsolo 57",
+    "categoria": "diverso",
+    "emoji": "✉️",
+    "descricao": "Pede abrigo no Subsolo 57 caso o alarme toque."
+  },
+  "bilhete_stefano": {
+    "nome": "Bilhete de Stefano Sero",
+    "categoria": "diverso",
+    "emoji": "📝",
+    "descricao": "Pede notícias de uma mulher de cabelo castanho."
+  },
+  "relogio_dormente": {
+    "nome": "Relógio do homem congelado",
+    "categoria": "diverso",
+    "emoji": "⌚",
+    "descricao": "Tirado do pulso de alguém que dorme na câmara."
+  }
+}
