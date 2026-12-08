@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from billybot.core.motor import CAMPOS_DAS_VARIANTES, RESULTADO, como_lista
+from billybot.core.template import carregar_estados, carregar_template
 
 # Nomes que já são comandos do bot: nenhuma conversa pode usá-los como id.
 RESERVADOS = frozenset({
@@ -24,6 +25,7 @@ RESERVADOS = frozenset({
     "personagem", "ficha", "saude", "status", "local", "dar", "tirar", "itens",  # ficha (item 3)
     "memoria", "marca", "desmarcar", "esquecer",                          # memória (item 4)
     "sincronizar", "sheet",                                               # comandos slash
+    "liberar_criacao", "fechar_criacao", "refazer",                       # criação de personagem (2.1.1)
 })
 
 # Categorias de itens: id -> (emoji, título mostrado na ficha). A ordem é a da ficha.
@@ -401,6 +403,8 @@ class Catalogo:
     conversas: dict = field(default_factory=dict)
     temas: dict = field(default_factory=dict)
     itens: dict = field(default_factory=dict)
+    template: dict = field(default_factory=dict)  # criação de personagem (2.1.1)
+    estados: dict = field(default_factory=dict)   # humor e emoções (base da 2.2.0)
     erros: list = field(default_factory=list)
     avisos: list = field(default_factory=list)
 
@@ -410,6 +414,8 @@ class Catalogo:
         catalogo = cls()
         catalogo.temas = carregar_temas(pasta_dados / "temas.json", catalogo.erros)
         catalogo.itens = carregar_itens(pasta_dados / "itens.json", catalogo.erros)
+        catalogo.template = carregar_template(pasta_dados / "ficha_template.json", catalogo.erros)
+        catalogo.estados = carregar_estados(pasta_dados / "estados.json", catalogo.erros)
 
         for subpasta, tipo in SUBPASTAS:
             pasta = pasta_dados / subpasta
