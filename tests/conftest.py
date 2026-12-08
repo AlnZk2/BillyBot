@@ -11,7 +11,8 @@ def catalogo():
 
 
 @pytest.fixture
-def settings():
+def settings(tmp_path):
+    """Configuração de teste: o banco SQLite vai para uma pasta temporária."""
     return Settings(
         token="x",
         canal_comandos_id=0,
@@ -19,4 +20,5 @@ def settings():
         voz_canal_id=0,
         ffmpeg_path="ffmpeg",
         caminho_env="",
+        caminho_db=tmp_path / "db" / "teste.sqlite",
     )
