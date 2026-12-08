@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Itens do BillyBot",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": {
+    "type": "object",
+    "required": [
+      "nome"
+    ],
+    "properties": {
+      "nome": {
+        "type": "string"
+      },
+      "categoria": {
+        "enum": [
+          "sucata",
+          "consumivel",
+          "equipamento",
+          "chave",
+          "diverso"
+        ]
+      },
+      "emoji": {
+        "type": "string"
+      },
+      "descricao": {
+        "type": "string"
+      }
+    }
+  }
+}
