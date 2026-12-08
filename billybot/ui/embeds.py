@@ -18,6 +18,7 @@ from __future__ import annotations
 import discord
 
 from billybot.core.carregador import CATEGORIAS_DE_ITENS, hex_para_int
+from billybot.core.ficha_regras import HABILIDADES, somar
 from billybot.core.motor import aplicar_variaveis
 
 TEMA_PADRAO = {"cor": "#8A9199", "icone": "", "nome": ""}
@@ -45,9 +46,17 @@ def _citar(texto: str) -> str:
 
 
 class FabricaEmbeds:
-    def __init__(self, temas: dict, itens: dict | None = None):
-        self.temas = temas  # o !recarregar troca estes dicionários
+    def __init__(self, temas: dict, itens: dict | None = None, template: dict | None = None,
+                 estados: dict | None = None):
+        self.temas = temas  # o !recarregar troca estes dicionários (veja atualizar)
         self.itens = itens or {}
+        self.template = template or {}   # criação de personagem (2.1.1)
+        self.estados = estados or {}     # definições de humor e emoções
+
+    def atualizar(self, catalogo) -> None:
+        """Usado pelo !recarregar: troca temas, itens, template e estados de uma vez."""
+        self.temas, self.itens = catalogo.temas, catalogo.itens
+        self.template, self.estados = catalogo.template, catalogo.estados
 
     def tema(self, chave: str | None) -> dict:
         return self.temas.get(chave or "padrao") or self.temas.get("padrao") or TEMA_PADRAO
@@ -168,20 +177,25 @@ class FabricaEmbeds:
         texto = "\n\n".join(blocos)
         return texto if len(texto) <= 1000 else texto[:990] + "\n…"
 
-    def ficha(self, personagem: dict, inventario: dict, usuario=None, marcas: list | None = None):
+    def ficha(self, personagem: dict, inventario: dict, usuario=None, marcas: list | None = None,
+              habilidades: dict | None = None, estados: dict | None = None, titulo: str | None = None):
         """Ficha do personagem. A cor segue a saúde: verde, âmbar ou vermelho."""
         atual, maximo = personagem["saude"], personagem["saude_max"]
         razao = atual / maximo if maximo else 0
         tema = self.tema("seguro" if razao >= 0.6 else "aviso" if razao >= 0.3 else "alerta")
 
         embed = discord.Embed(
-            title=f"{tema.get('icone', '')} Ficha de {personagem['personagem']}".strip(),
+            title=(titulo or f"{tema.get('icone', '')} Ficha de {personagem['personagem']}").strip(),
             color=hex_para_int(tema["cor"]),
         )
         embed.add_field(name="Saúde", value=f"{barra(atual, maximo)}  {atual}/{maximo}", inline=False)
         embed.add_field(name="Status", value=personagem["status"], inline=True)
         embed.add_field(name="Local", value=personagem["local"], inline=True)
+        if habilidades:
+            embed.add_field(name="Habilidades", value=self.tabela_de_habilidades(habilidades), inline=False)
         embed.add_field(name="Inventário", value=self.texto_do_inventario(inventario), inline=False)
+        if estados:
+            embed.add_field(name="Humor e emoções", value=self.texto_dos_estados(estados), inline=False)
         if marcas is not None:  # só o mestre vê as marcas
             texto = "\n".join(f"• `{m['marca']}`" for m in marcas) or "*Nenhuma*"
             embed.add_field(name="Escolhas marcantes", value=texto[:1000], inline=False)
@@ -222,3 +236,170 @@ class FabricaEmbeds:
         if len(texto) > 4000:
             texto = texto[:3990] + "\n…"
         return self.info("Itens cadastrados", texto)
+
+    # ------------------------------------------------------------------
+    # Criação de personagem, humor e fichas completas (versão 2.1.1)
+    # ------------------------------------------------------------------
+    def _lista_de_habilidades(self) -> list:
+        lista = self.template.get("etapas", {}).get("habilidades", {}).get("lista")
+        return lista or [{"id": h, "nome": h.capitalize()} for h in HABILIDADES]
+
+    def _maximo_de_habilidade(self) -> int:
+        return self.template.get("etapas", {}).get("habilidades", {}).get("maximo", 10)
+
+    def tabela_de_habilidades(self, habilidades: dict) -> str:
+        """A 'tabela' das habilidades: uma linha por habilidade, com barra e valor."""
+        maximo = self._maximo_de_habilidade()
+        linhas = []
+        for h in self._lista_de_habilidades():
+            valor = habilidades.get(h["id"])
+            barra_texto = barra(valor or 0, maximo)
+            linhas.append(f"{h.get('emoji', '▫️')} **{h['nome']}** `{barra_texto}` **{valor if valor else '—'}**")
+        return "\n".join(linhas)
+
+    def texto_dos_estados(self, estados: dict) -> str:
+        """Humor e emoções (medo, confiança...), com barra. Variáveis fora do JSON aparecem com o id."""
+        linhas = []
+        for variavel, valor in estados.items():
+            d = self.estados.get(variavel, {"nome": variavel, "minimo": 0, "maximo": 100})
+            largura = d["maximo"] - d["minimo"]
+            linhas.append(
+                f"{d.get('emoji', '▫️')} **{d['nome']}** `{barra(valor - d['minimo'], largura)}` {valor}/{d['maximo']}"
+            )
+        return "\n".join(linhas)[:1000] or "*Sem variáveis*"
+
+    def painel_criacao(self) -> discord.Embed:
+        """A caixa de texto do canal de criação (o botão 'Crie seu personagem' fica abaixo dela)."""
+        painel = self.template["painel"]
+        return discord.Embed(
+            title=f"🧬 {painel['titulo']}",
+            description=painel["texto"],
+            color=hex_para_int(self.tema("criogenia")["cor"]),
+        )
+
+    def criacao_etapa(self, passo: int, titulo: str, texto: str, linhas: list,
+                      alerta: str | None = None, pronto: bool = False) -> discord.Embed:
+        tema = self.tema("sucesso" if pronto else "criogenia")
+        embed = discord.Embed(
+            title=f"Passo {passo} de 3 — {titulo}",
+            description=texto + "\n\n" + "\n".join(linhas),
+            color=hex_para_int(tema["cor"]),
+        )
+        if alerta:
+            embed.add_field(name="⚠️ Atenção", value=alerta[:1000], inline=False)
+        embed.set_footer(text="Só você vê esta mensagem. Se ficar parado por muito tempo, clique de novo no painel.")
+        return embed
+
+    def criacao_habilidades(self, cfg: dict, habilidades: dict, situacao, alerta: str | None = None) -> discord.Embed:
+        total = cfg["pontos_totais"]
+        nomes = {h["id"]: h["nome"] for h in cfg["lista"]}
+        if situacao.estado == "ok":
+            aviso, tema = f"✅ **{situacao.soma}/{total}** — tudo certo! Já pode enviar ao mestre.", "sucesso"
+        elif situacao.estado == "passou":
+            aviso = f"⛔ **{situacao.soma}/{total}** — passou **{situacao.diferenca}** ponto(s). Reduza alguma habilidade."
+            tema = "erro"
+        elif situacao.estado == "faltam":
+            aviso = f"⚠️ **{situacao.soma}/{total}** — faltam **{situacao.diferenca}** ponto(s) para chegar a {total}."
+            tema = "aviso"
+        else:
+            aviso = f"⚠️ **{situacao.soma}/{total}** — falta preencher: {', '.join(nomes[i] for i in situacao.faltando)}."
+            tema = "aviso"
+        if situacao.estado in ("faltam", "passou") and situacao.faltando:
+            aviso += f"\nSem valor ainda: {', '.join(nomes[i] for i in situacao.faltando)}."
+
+        embed = discord.Embed(
+            title=f"Passo 3 de 3 — {cfg['titulo']}",
+            description=f"{cfg['texto']}\n\n{self.tabela_de_habilidades(habilidades)}\n\n{aviso}",
+            color=hex_para_int(self.tema(tema)["cor"]),
+        )
+        if alerta:
+            embed.add_field(name="⚠️ Atenção", value=alerta[:1000], inline=False)
+        embed.set_footer(text="Só você vê esta mensagem.")
+        return embed
+
+    def sucesso_criacao(self, nome: str, cargo=None, apelido_alterado: bool = False, avisos: list | None = None):
+        linhas = [f"Seu personagem **{nome}** foi criado e a ficha já está com o mestre.", ""]
+        linhas.append(f"• Cargo: {cargo.mention}" if cargo is not None else "• Cargo: não consegui criar (o mestre foi avisado)")
+        linhas.append(f"• Apelido no servidor: **{nome}**" if apelido_alterado else "• Apelido: não consegui mudar (o mestre foi avisado)")
+        linhas += ["", "Use `/sheet` para ver a sua ficha a qualquer momento."]
+        embed = self.sucesso("Ficha enviada ao mestre!", "\n".join(linhas))
+        if avisos:
+            embed.add_field(name="⚠️ Avisos", value="\n".join(f"• {a}" for a in avisos)[:1000], inline=False)
+        return embed
+
+    @staticmethod
+    def _nulo(valor) -> str:
+        return str(valor)[:1000] if valor else "*Nulo*"
+
+    def ficha_para_o_mestre(self, jogador_id: int, ficha: dict, personagem: dict, inventario: dict,
+                            estados: dict, marcas: list, cargo_id=None) -> list:
+        """A ficha completa do mestre: 4 embeds (dados, visual, habilidades e humor, estado de jogo).
+
+        O serviço de criação envia os dois primeiros e os dois últimos em mensagens separadas,
+        porque o Discord aceita no máximo 6000 caracteres por mensagem.
+        """
+        cor = hex_para_int(self.tema("criogenia")["cor"])
+        dados = discord.Embed(title=f"📋 Ficha de {ficha['nome']}", description=ficha["historia"], color=cor)
+        dados.add_field(name="Jogador", value=f"<@{jogador_id}>", inline=True)
+        dados.add_field(name="Idade", value=str(ficha["idade"]), inline=True)
+        dados.add_field(name="Trabalho", value=ficha["trabalho"], inline=True)
+        dados.add_field(name="Experiências", value=ficha["experiencias"], inline=False)
+        dados.add_field(name="Vícios", value=self._nulo(ficha["vicios"]), inline=False)
+        dados.add_field(name="Cargo", value=f"<@&{cargo_id}>" if cargo_id else "*Não criado*", inline=True)
+        dados.add_field(name="Apelido", value=ficha["nome"], inline=True)
+
+        visual = discord.Embed(title="🎭 Visual do personagem", color=cor)
+        for rotulo, chave in (
+            ("Cabelo", "cabelo"), ("Características faciais", "caracteristicas_faciais"),
+            ("Características corporais", "caracteristicas_corporais"), ("Vestimenta", "vestimenta"),
+            ("Acessórios", "acessorios"), ("Tatuagens", "tatuagens"), ("Referências", "referencias"),
+        ):
+            visual.add_field(name=rotulo, value=self._nulo(ficha[chave]), inline=False)
+
+        habilidades = self.ficha_habilidades(ficha)
+        total = somar(habilidades)
+        pontos = discord.Embed(
+            title="🧪 Habilidades e humor",
+            description=f"{self.tabela_de_habilidades(habilidades)}\n\n**Total:** {total} pontos",
+            color=cor,
+        )
+        if estados:
+            pontos.add_field(name="Humor e emoções (a versão 2.2.0 vai usar)", value=self.texto_dos_estados(estados), inline=False)
+
+        jogo = self.ficha(personagem, inventario, marcas=marcas, titulo="🎮 Estado de jogo")
+        return [dados, visual, pontos, jogo]
+
+    @staticmethod
+    def ficha_habilidades(ficha: dict) -> dict:
+        return {h: ficha[h] for h in HABILIDADES}
+
+    def historico(self, resumo: list) -> discord.Embed:
+        linhas = [f"• `{r['conversa']}`: {r['execucoes']} vez(es), {r['cartas']} carta(s) vista(s)" for r in resumo]
+        return self.info("Histórico de conversas", "\n".join(linhas)[:4000] or "Você ainda não fez nenhuma conversa.")
+
+    def paginas_da_ficha(self, personagem: dict, inventario: dict, ficha: dict | None, estados: dict,
+                         resumo: list, usuario=None, marcas: list | None = None) -> dict:
+        """As páginas do /sheet: Resumo, História, Visual e Histórico (o mestre também vê as marcas)."""
+        habilidades = self.ficha_habilidades(ficha) if ficha else None
+        paginas = {"Resumo": self.ficha(personagem, inventario, usuario, marcas, habilidades, estados)}
+
+        if ficha:
+            historia = discord.Embed(title=f"📖 História de {ficha['nome']}", description=ficha["historia"],
+                                     color=hex_para_int(self.tema("criogenia")["cor"]))
+            historia.add_field(name="Idade", value=str(ficha["idade"]), inline=True)
+            historia.add_field(name="Trabalho", value=ficha["trabalho"], inline=True)
+            historia.add_field(name="Experiências", value=ficha["experiencias"], inline=False)
+            historia.add_field(name="Vícios", value=self._nulo(ficha["vicios"]), inline=False)
+            visual = discord.Embed(title=f"🎭 Visual de {ficha['nome']}", color=hex_para_int(self.tema("criogenia")["cor"]))
+            for rotulo, chave in (
+                ("Cabelo", "cabelo"), ("Características faciais", "caracteristicas_faciais"),
+                ("Características corporais", "caracteristicas_corporais"), ("Vestimenta", "vestimenta"),
+                ("Acessórios", "acessorios"), ("Tatuagens", "tatuagens"), ("Referências", "referencias"),
+            ):
+                visual.add_field(name=rotulo, value=self._nulo(ficha[chave]), inline=False)
+            paginas["História"], paginas["Visual"] = historia, visual
+        else:
+            sem = self.info("Sem ficha de criação", "Este personagem foi criado direto pelo mestre, sem o formulário.")
+            paginas["História"], paginas["Visual"] = sem, sem
+        paginas["Histórico"] = self.historico(resumo)
+        return paginas
