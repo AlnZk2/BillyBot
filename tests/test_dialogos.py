@@ -22,7 +22,7 @@ JOGADOR = SimpleNamespace(display_name="Alan", id=1)
 
 def _ctx(canal_id=5):
     canal = SimpleNamespace(id=canal_id, send=AsyncMock(return_value=SimpleNamespace()), mention="#canal")
-    ctx = SimpleNamespace(channel=canal, send=AsyncMock(), author=SimpleNamespace(mention="@mestre"))
+    ctx = SimpleNamespace(channel=canal, send=AsyncMock(), author=SimpleNamespace(id=999, mention="@mestre"))
     return ctx, canal
 
 
@@ -50,9 +50,12 @@ def test_cogs_registram_os_comandos(settings, catalogo):
     async def main():
         bot = await _bot_pronto(settings, catalogo)
         esperados = {"deuzebio", "stefano", "sobrevivente", "prologo",
-                     "falar", "conversas", "recarregar", "vozes", "testarvoz"}
+                     "falar", "conversas", "recarregar", "vozes", "testarvoz",
+                     "personagem", "ficha", "saude", "status", "local", "dar", "tirar", "itens",
+                     "memoria", "marca", "desmarcar", "esquecer", "sincronizar"}
         assert esperados <= set(bot.all_commands)
-        assert {"Dialogos", "Voz", "Erros"} <= set(bot.cogs)
+        assert {"Dialogos", "Ficha", "Memoria", "Voz", "Admin", "Erros"} <= set(bot.cogs)
+        assert bot.tree.get_command("sheet") is not None  # comando slash
     asyncio.run(main())
 
 
@@ -193,8 +196,12 @@ def test_erros_amigaveis(settings, catalogo):
         await cog.on_command_error(ctx, commands.CheckFailure("x"))
         assert "Canal errado" in ctx.send.await_args.kwargs["embed"].title
 
-        await cog.on_command_error(ctx, commands.BadArgument("x"))
+        await cog.on_command_error(ctx, commands.MemberNotFound("x"))
         assert "Jogador não encontrado" in ctx.send.await_args.kwargs["embed"].title
+
+        await cog.on_command_error(ctx, commands.BadArgument("Quantidade inválida"))
+        embed = ctx.send.await_args.kwargs["embed"]
+        assert "Argumento inválido" in embed.title and "Quantidade inválida" in embed.description
 
         parametro = commands.Parameter(name="chave", kind=inspect.Parameter.POSITIONAL_OR_KEYWORD)
         await cog.on_command_error(ctx, commands.MissingRequiredArgument(parametro))
@@ -219,7 +226,7 @@ def test_settings_le_o_env_e_limpa_espacos(monkeypatch):
 def test_resumo_de_inicializacao(settings, catalogo):
     linhas = resumo_de_inicializacao(settings, catalogo)
     texto = "\n".join(linhas)
-    assert "Conversas (4)" in texto and "Temas (7)" in texto
+    assert "Conversas (4)" in texto and "Temas (8)" in texto
     assert "Voz TTS desligada" in texto
     ligada = resumo_de_inicializacao(dataclasses.replace(settings, voz_canal_id=1), catalogo)
     assert any("Voz TTS ligada" in linha for linha in ligada)
