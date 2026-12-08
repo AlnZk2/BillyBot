@@ -38,7 +38,7 @@ def test_dados_reais_sem_erros_nem_avisos(catalogo):
     assert catalogo.erros == []
     assert catalogo.avisos == []
     assert {"deuzebio", "stefano", "sobrevivente", "prologo"} <= set(catalogo.conversas)
-    assert {"padrao", "criogenia", "alerta", "seguro", "info", "sucesso", "erro"} <= set(catalogo.temas)
+    assert {"padrao", "criogenia", "alerta", "seguro", "aviso", "info", "sucesso", "erro"} <= set(catalogo.temas)
 
 
 def test_tipo_vem_da_subpasta(catalogo):
@@ -163,3 +163,97 @@ def test_resultado_conta_como_saida(tmp_path):
     c["nos"]["fim"] = {"narracao": "Fim.", "opcoes": []}
     cat = _carregar_com(tmp_path, "t", c)
     assert cat.erros == [] and cat.avisos == []
+
+
+# ====================================================================== itens 3 e 4
+def _com_no(no_extra=None, **mudancas):
+    c = _conversa(**mudancas)
+    c["nos"]["a"]["opcoes"] = [{"texto": "Fim.", "proximo": None}]
+    c["nos"]["a"].update(no_extra or {})
+    return c
+
+
+def test_item_inexistente_em_da_itens_e_em_se(tmp_path):
+    c = _com_no({"da_itens": {"item_fantasma": 1}})
+    c["nos"]["a"]["opcoes"].append({"texto": "x", "proximo": None, "se": {"item": "outro_fantasma"}})
+    cat = _carregar_com(tmp_path, "t", c)
+    assert any("item_fantasma" in e for e in cat.erros)
+    assert any("outro_fantasma" in e for e in cat.erros)
+
+
+def test_quantidade_de_da_itens_precisa_ser_inteiro_positivo(tmp_path):
+    cat = _carregar_com(tmp_path, "t", _com_no({"da_itens": {"mochila": 0}}))
+    assert any("inteiro maior que 0" in e for e in cat.erros)
+    cat = _carregar_com(tmp_path, "t2", _com_no({"da_itens": {"mochila": "dois"}}))
+    assert any("inteiro maior que 0" in e for e in cat.erros)
+
+
+def test_marca_invalida(tmp_path):
+    cat = _carregar_com(tmp_path, "t", _com_no({"marca": "Roubou Item"}))
+    assert any("'marca'" in e for e in cat.erros)
+
+
+def test_se_com_chave_desconhecida_ou_valor_errado(tmp_path):
+    c = _com_no()
+    c["nos"]["a"]["opcoes"].append({"texto": "x", "proximo": None, "se": {"humor": 3}})
+    c["nos"]["a"]["opcoes"].append({"texto": "y", "proximo": None, "se": {"marca": 5}})
+    cat = _carregar_com(tmp_path, "t", c)
+    assert any("não conhece 'humor'" in e for e in cat.erros)
+    assert any("'marca' deve ser um texto" in e for e in cat.erros)
+
+
+def test_variante_so_troca_campos_permitidos(tmp_path):
+    c = _com_no({"variantes": [{"se": {"marca": "x"}, "opcoes": [], "fala": "Oi"}]})
+    cat = _carregar_com(tmp_path, "t", c)
+    assert any("'opcoes' não pode ser trocado" in e for e in cat.erros)
+    c = _com_no({"variantes": [{"fala": "sem condição"}]})
+    assert any("precisa ser um objeto com 'se'" in e for e in _carregar_com(tmp_path, "t2", c).erros)
+
+
+def test_variavel_inexistente_dentro_de_variante(tmp_path):
+    c = _com_no({"variantes": [{"se": {"marca": "x"}, "fala": "Código {segredo}"}]})
+    assert any("{segredo}" in e for e in _carregar_com(tmp_path, "t", c).erros)
+
+
+def test_todas_as_opcoes_condicionais_e_erro(tmp_path):
+    c = _com_no()
+    c["nos"]["a"]["opcoes"] = [{"texto": "x", "proximo": None, "se": {"marca": "m"}}]
+    cat = _carregar_com(tmp_path, "t", c)
+    assert any("ao menos uma sempre disponível" in e for e in cat.erros)
+
+
+def test_marca_usada_mas_nunca_criada_vira_aviso(tmp_path):
+    c = _com_no()
+    c["nos"]["a"]["opcoes"].append({"texto": "x", "proximo": None, "se": {"marca": "fantasma"}})
+    cat = _carregar_com(tmp_path, "t", c)
+    assert cat.erros == []
+    assert any("fantasma" in a for a in cat.avisos)
+
+
+def test_marca_criada_em_outra_conversa_nao_gera_aviso(tmp_path):
+    c = _com_no()
+    c["nos"]["a"]["opcoes"].append({"texto": "x", "proximo": None, "se": {"marca": "roubou_relogio"}})
+    assert _carregar_com(tmp_path, "t", c).avisos == []  # o prólogo cria essa marca
+
+
+def test_itens_json_invalido(tmp_path):
+    dados = _copiar_dados(tmp_path, "d")
+    (dados / "itens.json").write_text(json.dumps({
+        "Item Ruim": {"nome": "x"},
+        "sem_nome": {"categoria": "sucata"},
+        "categoria_errada": {"nome": "x", "categoria": "magia"},
+        "bom": {"nome": "Bom"},
+    }), encoding="utf-8")
+    cat = Catalogo.carregar(dados)
+    assert any("'Item Ruim'" in e for e in cat.erros)
+    assert any("'sem_nome'" in e for e in cat.erros)
+    assert any("'magia'" in e for e in cat.erros)
+    assert "bom" in cat.itens
+
+
+def test_catalogo_sem_itens_json_funciona_vazio(tmp_path):
+    dados = _copiar_dados(tmp_path, "d")
+    (dados / "itens.json").unlink()
+    cat = Catalogo.carregar(dados)
+    assert cat.itens == {}
+    assert any("não existe em itens.json" in e for e in cat.erros)  # o prólogo cita itens
