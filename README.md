@@ -6,8 +6,6 @@ Tudo começou quando um grupo de amigos comentava sobre mesas de RPG, logo me pr
 
 *Ass: AlnZk2 - The Wizard* 👻
 
-# Bot de NPCs para Discord
-
 ## Sobre o projeto
 
 Bot de Discord (**BillyBot**) para a mesa de RPG **Subsolo 57**. Ele funciona como um NPC
@@ -26,6 +24,10 @@ possam ser adicionados sem mexer no que já funciona.
 A partir da versão 2.1.0, o bot também guarda a **ficha, o inventário e a memória das escolhas**
 dos jogadores em um banco SQLite. O que o jogador fez em uma conversa pode mudar o que um NPC diz
 (ou quais botões aparecem) em conversas futuras.
+
+A versão 2.1.1 traz a **criação de personagem pelo próprio Discord**: o mestre libera um painel, o jogador
+preenche o mesmo formulário que antes ficava no Google Forms (dados, visual e 21 pontos de habilidade) e o bot
+guarda a ficha, cria o cargo e o apelido do personagem e entrega tudo ao mestre.
 
 ## Funcionalidades
 
@@ -56,6 +58,15 @@ dos jogadores em um banco SQLite. O que o jogador fez em uma conversa pode mudar
 - Memória de escolhas: o bot grava cartas visitadas, escolhas e **marcas** (escolhas marcantes) de cada jogador.
 - Condições `se` que mostram ou escondem botões conforme marcas e itens, e **variantes** que trocam falas.
 - Ferramentas do mestre para ficha, saúde, itens, marcas e memória.
+- Criação de personagem pelo Discord: painel com o botão "Crie seu personagem" e passo a passo privado em 3 etapas (dados, visual e habilidades).
+- Tabela de habilidades com menus de seleção, alerta de pontos e envio só liberado com **exatamente 21 pontos**.
+- Regras da criação conferidas pelo bot: humano, idade de 18 a 50, visual sem armas nem máscaras de gás, campos opcionais como "nulo".
+- Cargo `NOME SOBRENOME` com cor aleatória (nunca marrom, preto, branco ou laranja) e apelido igual no servidor.
+- Ficha completa entregue ao mestre em um canal separado.
+- Cargo `ESPECTADOR` automático para quem entra no servidor, retirado quando o jogador cria a ficha ou o mestre dá outro cargo.
+- `/sheet` com 4 páginas (Resumo, História, Visual e Histórico), habilidades, inventário e humor.
+- Humor e emoções (medo, confiança, contaminação fúngica) já guardados por jogador, prontos para a versão 2.2.0.
+- Perguntas, textos e limites da criação editáveis em `data/ficha_template.json`, sem mexer no código.
 
 ## Estrutura de arquivos
 ```
@@ -70,22 +81,31 @@ BillyBot/
 ├── billybot/                # o código, dividido por responsabilidade
 │   ├── __init__.py          # versão do bot
 │   ├── bot.py               # classe BillyBot: junta configurações, dados, banco e cogs
-│   ├── config.py            # lê o .env (token, canais, FFmpeg, banco)
+│   ├── config.py            # lê o .env (token, canais, FFmpeg, banco, cargo de entrada)
 │   ├── diagnostico.py       # resumo mostrado no terminal ao ligar
 │   ├── core/                # regras do jogo, sem Discord
 │   │   ├── motor.py         # Sessao: pontos, marcas, itens, condições, variantes
-│   │   └── carregador.py    # lê e valida os JSON de data/
+│   │   ├── carregador.py    # lê e valida os JSON de data/
+│   │   ├── ficha_regras.py  # regras da criação: nome, idade, termos proibidos, 21 pontos, cor do cargo
+│   │   └── template.py      # lê e valida ficha_template.json e estados.json
 │   ├── ui/                  # tudo o que o jogador vê
-│   │   ├── embeds.py        # fábrica de embeds com temas, ficha e memória
-│   │   └── views.py         # botões da roda de diálogo
+│   │   ├── embeds.py        # fábrica de embeds com temas, ficha, painel e humor
+│   │   ├── views.py         # botões da roda de diálogo
+│   │   ├── criacao.py       # painel, formulários e tabela de habilidades da criação
+│   │   └── sheet.py         # as páginas do /sheet
 │   ├── services/            # coisas que falam com o mundo de fora
-│   │   ├── banco.py         # SQLite: conexão e migrações
-│   │   ├── personagens.py   # ficha, saúde e inventário (item 3)
+│   │   ├── banco.py         # SQLite: conexão, migrações e configurações
+│   │   ├── personagens.py   # saúde, status, local e inventário (item 3)
 │   │   ├── memoria.py       # execuções, escolhas e marcas (item 4)
+│   │   ├── fichas.py        # a ficha criada pelo jogador (2.1.1)
+│   │   ├── estados.py       # humor e emoções por jogador (base da 2.2.0)
+│   │   ├── criacao.py       # conclui a criação: banco, cargo, apelido e canal do mestre
+│   │   ├── servidor.py      # cargos e apelidos no servidor do Discord
 │   │   ├── tts.py           # voz: gera o áudio e fala no canal de voz
 │   │   └── avatares.py      # acha a foto de cada NPC
 │   └── cogs/                # comandos, um tema por arquivo
 │       ├── dialogos.py      # !<id>, !falar, !conversas, !recarregar
+│       ├── criacao.py       # !liberar_criacao, !fechar_criacao, !refazer e o cargo ESPECTADOR
 │       ├── ficha.py         # /sheet, !personagem, !ficha, !saude, !dar, !tirar...
 │       ├── memoria.py       # !memoria, !marca, !desmarcar, !esquecer
 │       ├── voz.py           # !vozes, !testarvoz
@@ -94,6 +114,8 @@ BillyBot/
 ├── data/                    # o conteúdo do jogo (você edita aqui)
 │   ├── temas.json           # cores e ícones dos embeds
 │   ├── itens.json           # catálogo de itens
+│   ├── ficha_template.json  # perguntas, regras e textos da criação de personagem
+│   ├── estados.json         # variáveis de humor e emoções (medo, confiança...)
 │   ├── npcs/                # um JSON por NPC
 │   │   ├── deuzebio.json
 │   │   ├── stefano.json
@@ -111,20 +133,22 @@ BillyBot/
 ### Como as peças se encaixam
 
 1. `main.py` lê o `.env` (`config.py`), carrega e valida os JSON (`carregador.py`) e liga o `BillyBot`.
-2. Ao ligar, o `BillyBot` abre o banco (`banco.py`), carrega os cogs e, se houver `GUILD_ID`, sincroniza os comandos slash.
+2. Ao ligar, o `BillyBot` abre o banco (`banco.py`), carrega os cogs, registra o botão fixo do painel de criação e, se houver `GUILD_ID`, sincroniza os comandos slash.
 3. O cog `dialogos` cria um comando para cada JSON. Ao digitar `!deuzebio @jogador`, ele busca a memória do jogador
-   (marcas e inventário), publica a primeira carta (embed de `embeds.py`) com os botões de `views.py`.
+   (marcas, inventário e humor), publica a primeira carta (embed de `embeds.py`) com os botões de `views.py`.
 4. Cada clique passa pelas regras de `motor.py`, que avisa o que aconteceu (visita, escolha, marca, item). O `views.py` grava isso no banco.
 5. Se a voz estiver ligada, `tts.py` fala só a `fala` de cada carta.
+6. Na criação de personagem, `ui/criacao.py` guia o jogador, `ficha_regras.py` confere cada resposta e
+   `services/criacao.py` grava a ficha, cria o cargo (`servidor.py`) e entrega a ficha ao mestre.
 
 **Regra de ouro:** o que é regra do jogo fica em `core/`, o que é visual em `ui/`, o que é banco ou serviço externo em `services/`,
-o que é comando em `cogs/` e o que é texto da história em `data/`.
+o que é comando em `cogs/` e o que é texto da história ou do formulário em `data/`.
 
 ### Onde entram os próximos sistemas
 
 | Item | Onde vai morar |
 |---|---|
-| 5. Humor e emoções | `core/motor.py` (o campo `humor` dos JSON já existe e as condições `se` ganham valores numéricos) |
+| 5. Humor e emoções (versão 2.2.0) | `core/motor.py` (condições `se` com valores numéricos) usando `Contexto.estado`, `services/estados.py` e `data/estados.json`, que já existem |
 | 6. Diário em Markdown | `billybot/cogs/diario.py`, lendo as tabelas `execucoes`, `visitas` e `escolhas` |
 | 7. Blip-TTS | `billybot/services/blips.py` e `assets/audio/blips/` |
 | 8. Trilha por local | `billybot/cogs/ambiente.py` e `assets/audio/ambiente/` |
@@ -165,6 +189,21 @@ JSON equivalente. Os nomes dos campos são os mesmos; só mudam a sintaxe e as c
 
 Nenhuma dependência nova foi adicionada: o banco usa o `sqlite3` que já vem com o Python.
 
+### Da 2.1.0 para a 2.1.1
+
+1. Copie os arquivos novos por cima (`billybot/`, `data/`, `tests/`, `main.py` e o `README.md`).
+2. No **Developer Portal**, em **Bot > Privileged Gateway Intents**, ative o **Server Members Intent**
+   (sem ele o bot não liga, e agora o terminal explica isso).
+3. Dê ao bot as permissões **Manage Roles** e **Manage Nicknames** e arraste o cargo do bot para **cima** dos cargos dos jogadores
+   (Configurações do servidor > Cargos).
+4. Crie dois canais: um público para a criação (os jogadores veem o painel) e um privado só do mestre para as fichas.
+   Coloque os IDs no `.env` em `CANAL_CRIACAO_ID` e `CANAL_FICHAS_ID` (e, se quiser, o nome do cargo de entrada em `CARGO_ESPECTADOR`).
+5. Rode `python main.py`. O banco é atualizado sozinho (migração 3) e nada do que já existe se perde.
+6. No canal de comandos, digite `!liberar_criacao`.
+
+Jogadores que já tinham personagem (criado com `!personagem`) continuam funcionando. Se um deles usar o painel, a ficha atualiza o nome
+do personagem e mantém a saúde, o inventário e a memória.
+
 ## Requisitos
 
 
@@ -181,10 +220,11 @@ Nenhuma dependência nova foi adicionada: o banco usa o `sqlite3` que já vem co
 
 1. Acesse o [Discord Developer Portal](https://discord.com/developers/applications) e crie uma **New Application**.
 2. Na aba **Bot**, clique em **Reset Token** e copie o token.
-3. Ainda em **Bot**, ative **Message Content Intent** (em *Privileged Gateway Intents*).
+3. Ainda em **Bot**, ative **Message Content Intent** e **Server Members Intent** (em *Privileged Gateway Intents*).
 4. Em **OAuth2 → URL Generator**, marque os escopos `bot` e `applications.commands` (este é necessário para o `/sheet`) e as permissões:
    View Channels, Send Messages, Embed Links, Attach Files e Read Message History.
    Para a voz TTS, o bot também precisa de Connect e Speak no canal de voz.
+   Para a criação de personagem, precisa ainda de Manage Roles e Manage Nicknames.
 5. Abra a URL gerada e adicione o bot ao seu servidor.
 
 ### 2. Preparar o canal de comandos
@@ -215,6 +255,9 @@ CANAL_RPG_ID=id_do_canal_do_rpg
 VOZ_CANAL_ID=id_do_canal_de_voz
 FFMPEG_PATH=ffmpeg
 GUILD_ID=id_do_servidor
+CANAL_CRIACAO_ID=id_do_canal_de_criacao
+CANAL_FICHAS_ID=id_do_canal_de_fichas
+CARGO_ESPECTADOR=ESPECTADOR
 ```
 
 Se `CANAL_COMANDOS_ID` for `0`, o bot aceita comandos em qualquer canal.
@@ -224,6 +267,8 @@ FFmpeg não estiver no PATH do sistema.
 `GUILD_ID` é o ID do seu servidor (botão direito no servidor, **Copiar ID do servidor**) e faz os comandos slash
 aparecerem na hora. Com `0`, eles são globais e podem levar até 1 hora. Opcionalmente, `DB_PATH` muda o
 lugar do banco de dados (veja "Solução de problemas" se o projeto estiver no OneDrive).
+`CANAL_CRIACAO_ID` é o canal onde fica o painel "Crie seu personagem" e `CANAL_FICHAS_ID` é o canal privado do mestre que recebe
+as fichas prontas. `CARGO_ESPECTADOR` é o nome do cargo dado a quem entra no servidor (padrão: `ESPECTADOR`).
 
 ### 5. Ligar o bot
 
@@ -250,9 +295,9 @@ Se aparecer `Bot online como ...`, está funcionando.
 
 | Comando | O que faz |
 |---|---|
-| `/sheet` | **Jogador:** mostra a própria ficha e o inventário (só ele vê) |
+| `/sheet` | **Jogador:** mostra a própria ficha completa, em 4 páginas (só ele vê) |
 | `!personagem @jogador <nome>` | Cria ou renomeia o personagem |
-| `!ficha @jogador` | Mostra a ficha, o inventário e as marcas de um jogador |
+| `!ficha @jogador` | Mostra a ficha completa, o inventário e as marcas de um jogador |
 | `!saude @jogador +10` / `-5` / `=80` | Cura, fere ou define a saúde (fica entre 0 e a saúde máxima) |
 | `!status @jogador <texto>` | Muda o status (ex.: `Contaminado`) |
 | `!local @jogador <texto>` | Muda o local atual |
@@ -268,6 +313,14 @@ Se aparecer `Bot online como ...`, está funcionando.
 | `!marca @jogador <marca>` | Dá uma marca à mão |
 | `!desmarcar @jogador <marca>` | Tira uma marca |
 | `!esquecer @jogador [conversa] confirmar` | Apaga a memória de uma conversa (ou de todas). Sem `confirmar`, só avisa |
+
+**Criação de personagem** (versão 2.1.1)
+
+| Comando | O que faz |
+|---|---|
+| `!liberar_criacao` | Publica no canal de criação o painel com o botão "Crie seu personagem" (só existe um painel por vez) |
+| `!fechar_criacao` | Remove o painel |
+| `!refazer @jogador confirmar` | Apaga a ficha, o cargo e o apelido para o jogador criar de novo (o inventário e a memória continuam) |
 
 **Voz e administração**
 
@@ -285,7 +338,7 @@ canal pode responder e nada é gravado.
 Cada novo JSON em `data/npcs/` ou `data/story/` ganha o seu comando automaticamente
 (use `!recarregar` ou reinicie o bot). O id não pode ser o nome de um comando do bot
 (`help`, `conversas`, `recarregar`, `falar`, `vozes`, `testarvoz`, `personagem`, `ficha`, `saude`, `status`,
-`local`, `dar`, `tirar`, `itens`, `memoria`, `marca`, `desmarcar`, `esquecer`, `sincronizar`, `sheet`):
+`local`, `dar`, `tirar`, `itens`, `memoria`, `marca`, `desmarcar`, `esquecer`, `sincronizar`, `sheet`, `liberar_criacao`, `fechar_criacao`, `refazer`):
 nesse caso o bot recusa o arquivo e avisa.
 
 ## Como criar uma nova conversa
@@ -548,15 +601,17 @@ SQLite (`db/billybot.sqlite`). O arquivo e as tabelas são criados sozinhos na p
 
 A cor do cartão acompanha a saúde: verde (60% ou mais), âmbar (de 30% a 59%) e vermelho (abaixo de 30%).
 
+Desde a versão 2.1.1 o `/sheet` tem 4 páginas (Resumo, História, Visual e Histórico) e mostra também as habilidades e o humor (veja "Criação de personagem"). O que está descrito acima é a página **Resumo**.
+
 ### Para o mestre
 
 No canal de comandos, crie o personagem e cuide da ficha (a tabela completa está em "Comandos"):
 
 ```
-!personagem @Fulano
-!saude @Fulano -30
-!status @Fulano Contaminado
-!dar @Fulano sucata_metal 3
+!personagem @Alan Eli Moreira
+!saude @Alan -30
+!status @Alan Contaminado
+!dar @Alan sucata_metal 3
 ```
 
 ### Ativar o `/sheet`
@@ -667,6 +722,130 @@ Vale a primeira variante cuja condição for atendida. Uma variante só pode tro
 - Sem jogador marcado no comando, **nada é gravado** e as condições `se` partem de "sem marcas e sem itens".
 - Toda carta com botões precisa ter **ao menos uma opção sem `se`**, senão o jogador poderia ficar sem saída. O bot recusa o JSON.
 - Se o banco falhar durante uma conversa, o erro vai para o terminal e a conversa continua normalmente.
+
+## Criação de personagem
+Os jogadores criam o próprio personagem pelo Discord, com as mesmas perguntas do formulário do Google Forms.
+O bot confere as regras, guarda tudo no banco, cria o cargo e o apelido do personagem e entrega a ficha ao mestre.
+
+### Como funciona
+
+1. **O mestre libera.** No canal de comandos, `!liberar_criacao` publica no canal de criação uma caixa de texto sobre a
+   criação do personagem e, abaixo dela, o botão **Crie seu personagem**. Só o mestre consegue publicar o painel.
+2. **O jogador clica** e abre um passo a passo **privado** (só ele vê), com 3 passos.
+3. **No fim**, ao enviar, o bot grava a ficha, cria o cargo, muda o apelido e manda a ficha completa para o canal de fichas do mestre.
+
+O botão do painel continua funcionando depois de reiniciar o bot. Quem já tem ficha recebe um aviso em vez de criar outra.
+
+### Os 3 passos
+
+| Passo | O que pede |
+|---|---|
+| 1. Dados do personagem | Nome e sobrenome, idade, trabalho, história, experiências e vícios (opcional). Também pede para confirmar que o personagem é humano |
+| 2. Visual do personagem | Cabelo, características faciais, características corporais, vestimenta, acessórios (opcional), tatuagens (opcional) e referências (opcional) |
+| 3. Ficha de habilidades | Força, Percepção, Resistência, Carisma, Inteligência, Agilidade e Sorte, em uma tabela de seleção |
+
+Cada passo abre formulários do Discord (as caixas de texto). Os campos opcionais podem ficar em branco e aparecem como **nulo** na ficha.
+O jogador pode voltar e corrigir qualquer passo antes de enviar; nada vai ao mestre antes do botão final.
+
+### Regras conferidas pelo bot
+
+| Regra | Como é conferida |
+|---|---|
+| Personagem humano | O jogador precisa marcar "Meu personagem é humano" para continuar |
+| Idade de 18 a 50 | Número inteiro dentro dessa faixa (a faixa fica em `regras` do `ficha_template.json`) |
+| Nome e sobrenome | De 2 a 4 palavras, só letras, até 32 letras. Vira `NOME SOBRENOME` em maiúsculas (exemplo: `STEFANO SERO`) |
+| Nome único | Dois personagens não podem ter o mesmo nome (maiúsculas e minúsculas contam como iguais) |
+| Visual sem armas e sem máscaras de gás | O bot procura essas palavras nos campos do visual e pede para reescrever. "Armadura" vale; "Referências" não passa por esse filtro |
+| 21 pontos de habilidade | De 1 a 10 em cada uma, soma **exatamente 21**, todas preenchidas |
+
+Quem escrever, por exemplo, "uma pistola no cinto" na vestimenta vê um alerta dizendo o que não vale e precisa reescrever.
+A lista de palavras proibidas fica em `termos_proibidos`, no `ficha_template.json`, e o mestre pode ampliá-la.
+
+### A tabela de habilidades
+
+- Dois menus: no primeiro, a habilidade; no segundo, os pontos (de 1 a 10). Depois de dar pontos, o menu passa para a próxima habilidade sem valor.
+- A tabela mostra uma barra e o valor de cada habilidade, com o total `X/21`.
+- Um alerta acompanha cada situação: **faltam N pontos**, **passou N pontos** (reduza alguma habilidade), **falta preencher** alguma habilidade ou **tudo certo**.
+- O botão **Enviar ao mestre** só libera quando tudo está preenchido e a soma é exatamente 21. O botão **Zerar pontos** limpa a tabela.
+- Regra do mestre (por segurança, caso uma ficha chegue com mais de 21): o bot remove os pontos que passam da habilidade que mais tem, até sobrar 21.
+  Com a tabela do Discord isso não acontece, porque o envio é bloqueado acima de 21.
+
+### O que acontece ao enviar
+
+1. A ficha é gravada no banco (tabela `fichas`) e o personagem de jogo é criado, com saúde cheia. Assim o `/sheet` já funciona.
+2. O humor e as emoções iniciais do jogador são criados (veja "Preparação para a versão 2.2.0").
+3. O bot cria o cargo **NOME SOBRENOME** com uma **cor aleatória**, que nunca é marrom, preto, branco ou laranja, e dá o cargo ao jogador.
+4. O apelido do jogador no servidor passa a ser o nome do personagem (`STEFANO SERO`).
+5. O cargo `ESPECTADOR` é retirado.
+6. O mestre recebe a ficha completa no canal de fichas, em duas mensagens: (dados e visual) e (habilidades, humor e estado de jogo).
+
+Se o Discord recusar algo (cargo ou apelido), **a ficha continua salva** e o problema vira um aviso para o jogador e para o mestre.
+Se o nome já estiver em uso, o jogador volta ao passo 1 para trocá-lo.
+
+### Cargo ESPECTADOR
+
+- Quem **entra no servidor** recebe automaticamente o cargo `ESPECTADOR` (o bot cria o cargo, cinza e sem permissões, se ele não existir).
+- O `ESPECTADOR` só sai quando o jogador **cria a ficha** ou quando o **mestre dá outro cargo** a ele.
+- Bots são ignorados. Com `GUILD_ID` definido, só vale para o servidor do RPG.
+
+### Configurar
+
+1. Crie um canal público para a criação e um canal **privado** só do mestre para as fichas.
+2. Preencha `CANAL_CRIACAO_ID` e `CANAL_FICHAS_ID` no `.env` (e, se quiser, `CARGO_ESPECTADOR`).
+3. Ative o **Server Members Intent** no Developer Portal e dê ao bot **Manage Roles** e **Manage Nicknames**.
+4. No servidor, arraste o cargo do bot para **cima** dos cargos dos jogadores. Sem isso o Discord não deixa o bot mexer neles.
+5. No canal de comandos, digite `!liberar_criacao`. O bot só libera se os dois canais existirem.
+
+Limite do Discord: o bot **não consegue** mudar o apelido do **dono do servidor** nem de quem tem um cargo acima do dele.
+Nesses casos, a ficha é salva e o mestre recebe um aviso para renomear à mão.
+
+### Mudar as perguntas: `data/ficha_template.json`
+
+As perguntas, os rótulos, os limites de tamanho e os textos do painel ficam neste arquivo. Exemplo de um campo:
+
+```json
+{ "id": "historia", "rotulo": "História do personagem", "tipo": "longo",
+  "obrigatorio": true, "min": 20, "max": 1200, "grupo": 1,
+  "placeholder": "Origem, trajetória e como chegou no subsolo" }
+```
+
+| Campo | Para que serve |
+|---|---|
+| `rotulo` | Título da caixa de texto (até 45 caracteres, limite do Discord) |
+| `tipo` | `curto` (uma linha) ou `longo` (vários parágrafos) |
+| `obrigatorio` | Pode ser `false` só nos campos que já são opcionais |
+| `min` e `max` | Tamanho mínimo e máximo do texto |
+| `grupo` | `1` ou `2`: qual formulário do Discord leva o campo (cada um aceita até 5 campos) |
+| `regra` | `nome`, `idade` ou `sem_armas` |
+
+Os **ids** dos campos são fixos, porque cada um é uma coluna do banco. Os pontos totais das habilidades, o mínimo e o máximo
+também ficam em `etapas.habilidades`. Depois de editar, use `!recarregar`: se houver erro, o bot diz onde está e mantém a versão anterior.
+
+### A ficha completa
+
+O `/sheet` do jogador e o `!ficha` do mestre têm 4 páginas, trocadas por botões:
+
+| Página | O que mostra |
+|---|---|
+| Resumo | Saúde, status, local, **habilidades**, inventário e **humor e emoções**. O mestre também vê as marcas |
+| História | Nome, idade, trabalho, história, experiências e vícios |
+| Visual | Cabelo, rosto, corpo, vestimenta, acessórios, tatuagens e referências |
+| Histórico | As conversas que o jogador já fez |
+
+Personagens criados só com `!personagem` (sem o formulário) também têm `/sheet`; nas páginas História e Visual aparece "Sem ficha de criação".
+
+### Preparação para a versão 2.2.0 (humor e emoções)
+
+O ambiente já está pronto para a próxima versão:
+
+- `data/estados.json` define as variáveis: **medo**, **confiança** e **contaminação fúngica** (mínimo, máximo e valor inicial de cada uma).
+- Cada jogador recebe essas variáveis ao criar a ficha (ou com `!personagem`), guardadas na tabela `estados`.
+- A ficha mostra o humor e as emoções com barras (página Resumo).
+- Ao começar uma conversa, os valores já chegam ao motor em `Contexto.estado`.
+- `services/estados.py` já sabe criar, definir e ajustar cada variável respeitando o mínimo e o máximo.
+
+Nada disso muda as conversas ainda. A 2.2.0 vai usar esses valores nas condições `se` (por exemplo, `medo` acima de 50) e alterá-los durante as conversas.
+Para criar outra variável, acrescente-a ao `estados.json` e use `!recarregar`.
 
 ## Solução de problemas
 
@@ -787,6 +966,42 @@ A pasta é criada sozinha. Para começar do zero, feche o bot e apague o arquivo
 Opções com `se` ou `uma_vez` só aparecem quando a condição vale. Use `!memoria @jogador` e `!ficha @jogador`
 para ver as marcas e os itens do jogador. Para repetir uma conversa do zero, use `!esquecer @jogador <conversa> confirmar`.
 
+### Aparece "Esta interação falhou" no botão "Crie seu personagem"
+
+1. Confira se o bot está ligado. O botão é fixo e volta a funcionar quando o bot liga de novo.
+2. Se o painel foi publicado por uma versão antiga ou o canal foi trocado, digite `!liberar_criacao` outra vez para publicar um painel novo.
+3. Se você ficou muito tempo parado no passo a passo (30 minutos), ele expira: clique no painel para recomeçar.
+
+### O terminal diz que as permissões privilegiadas foram recusadas
+
+No Developer Portal, abra a aplicação, vá em **Bot > Privileged Gateway Intents** e ative **Server Members Intent** e **Message Content Intent**.
+Salve e rode de novo. O Server Members Intent é necessário para dar o cargo `ESPECTADOR` a quem entra.
+
+### A ficha foi enviada, mas veio um aviso sobre cargo ou apelido
+
+1. Dê ao bot **Manage Roles** e **Manage Nicknames**.
+2. Em **Configurações do servidor > Cargos**, arraste o cargo do bot para **cima** dos cargos dos jogadores e do `ESPECTADOR`.
+3. O Discord nunca deixa o bot renomear o **dono do servidor**. Para o dono, renomeie à mão.
+4. Para um jogador que já criou a ficha e ficou sem cargo, use `!refazer @jogador confirmar` e peça para ele criar de novo.
+
+### O jogador diz que o "nome já existe" ou que o visual foi recusado
+
+- Nome: cada personagem precisa de um nome único. Peça para escolher outro, ou use `!refazer` no outro jogador se foi um engano.
+- Visual: o bot recusa palavras como "pistola", "faca", "arma" e "máscara de gás". "Armadura" vale. A mensagem diz qual palavra causou o problema.
+  O mestre pode ajustar a lista em `termos_proibidos`, no `ficha_template.json`.
+
+### Quem entrou no servidor não recebeu o cargo ESPECTADOR
+
+1. Confira se o **Server Members Intent** está ativo e se o bot tem **Manage Roles**.
+2. O cargo do bot precisa estar **acima** do `ESPECTADOR` na lista de cargos.
+3. O bot só dá o cargo a **novos** membros. Quem já estava no servidor antes da 2.1.1 recebe o cargo à mão.
+4. Se `GUILD_ID` estiver definido, ele só vale para esse servidor.
+
+### O `!liberar_criacao` diz que o canal não foi encontrado
+
+Confira `CANAL_CRIACAO_ID` e `CANAL_FICHAS_ID` no `.env` (copie o ID com o Modo Desenvolvedor) e se o bot **enxerga** os dois canais.
+O bot só libera a criação com os dois configurados, para nenhuma ficha se perder.
+
 ## Próximas atualizações
 Roteiro das melhorias planejadas, em ordem de complexidade.
 
@@ -802,12 +1017,40 @@ Roteiro das melhorias planejadas, em ordem de complexidade.
 | 8 | Trilha sonora dinâmica por local, no canal de voz | Planejada |
 | 9 | Dashboard web de administração (Flask) | Planejada |
 
-O item 5 aproveita a base do item 4: o campo `humor` dos JSON já é lido e as condições `se` vão ganhar comparações
-numéricas (por exemplo, `medo` acima de 50). O item 6 vai ler as tabelas `execucoes`, `visitas` e `escolhas`, que já estão sendo gravadas.
+A versão 2.2.0 (item 5) já tem o ambiente pronto desde a 2.1.1: as variáveis de humor e emoções (`data/estados.json`),
+a tabela `estados` e o `Contexto.estado`. Falta usar esses valores nas condições `se` (por exemplo, `medo` acima de 50) e alterá-los
+durante as conversas. O item 6 vai ler as tabelas `execucoes`, `visitas` e `escolhas`, que já estão sendo gravadas.
 A ideia de bots de NPC separados continua anotada para depois.
 
 ## Histórico de alterações
-### [2.1.0] – 2026-11-19
+### [2.1.1] – 2026-11-24
+
+- Criação de personagem pelo Discord. O mestre libera o painel com `!liberar_criacao` (caixa de texto e botão "Crie seu personagem")
+  e o jogador preenche um passo a passo privado em 3 etapas: dados, visual e habilidades.
+- As perguntas vêm do formulário do mestre e ficam em `data/ficha_template.json`, com esquema JSON para o VS Code.
+  Os campos opcionais (vícios, acessórios, tatuagens e referências) podem ficar em branco e aparecem como "nulo".
+- Regras conferidas pelo bot: personagem humano (confirmação), idade de 18 a 50, nome e sobrenome, nome único,
+  visual sem armas e sem máscaras de gás, e **21 pontos de habilidade** (de 1 a 10 em cada uma).
+- Tabela de habilidades com dois menus de seleção, alerta de pontos (faltam, passou, tudo certo) e envio liberado só com tudo
+  preenchido e soma exata de 21. Se uma ficha chegar com mais de 21, o bot remove os pontos que passam da habilidade mais alta.
+- Ao enviar: a ficha é gravada no banco (tabela `fichas`), o personagem de jogo é criado, o bot cria o cargo `NOME SOBRENOME`
+  com cor aleatória (nunca marrom, preto, branco ou laranja), muda o apelido do jogador e entrega a ficha completa ao mestre
+  no canal de fichas, em duas mensagens (limite de 6000 caracteres do Discord). Falhas de permissão viram avisos e a ficha não se perde.
+- Cargo `ESPECTADOR` automático para quem entra no servidor; sai quando o jogador cria a ficha ou o mestre dá outro cargo.
+- Novos comandos: `!liberar_criacao`, `!fechar_criacao` e `!refazer @jogador confirmar`.
+- O botão do painel é persistente e continua funcionando depois de reiniciar o bot.
+- `/sheet` e `!ficha` agora têm 4 páginas (Resumo, História, Visual e Histórico), com habilidades, inventário, humor e emoções.
+- Ambiente da 2.2.0 pronto: `data/estados.json` (medo, confiança e contaminação fúngica), tabela `estados`,
+  `services/estados.py`, humor na ficha e `Contexto.estado` disponível ao motor das conversas.
+- Banco de dados na versão 3: tabelas `fichas`, `estados` e `config`. Bancos antigos são atualizados sozinhos.
+- Novas variáveis no `.env`: `CANAL_CRIACAO_ID`, `CANAL_FICHAS_ID` e `CARGO_ESPECTADOR`.
+- Novas exigências no Discord: **Server Members Intent** (Developer Portal) e as permissões **Manage Roles** e **Manage Nicknames**.
+  Se faltar o intent, o `main.py` agora explica exatamente o que ativar.
+- `!personagem` também cria o humor e as emoções iniciais do jogador.
+- Novos ids de comando reservados: `liberar_criacao`, `fechar_criacao` e `refazer`.
+- Testes: 316 testes automáticos (regras da ficha, template, serviços, fluxo completo da criação, cargos e `/sheet`).
+
+### [2.1.0] – 2026-11-12
 
 - Item 3: ficha de personagem e inventário em banco SQLite (`db/billybot.sqlite`), com o comando slash `/sheet`
   (resposta privada) e os comandos do mestre `!personagem`, `!ficha`, `!saude`, `!status`, `!local`, `!dar`, `!tirar` e `!itens`.
